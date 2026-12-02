@@ -40,3 +40,65 @@ for row in history:
 print("\nНайденный корень:", round(root, 6))
 print("|f(x)| =", abs(f(root)))
 print("Меньше 10^-6?", abs(f(root)) < 1e-6)
+
+
+
+print("__---__" * 10)
+print("Задание №2")
+print("__---__" * 10)
+def f2(x):
+    return x**3 - 4 * x
+print("Таблица значений на [-3, 3] с шагом 0.5:")
+print("x | f(x)")
+x = -3.0
+while x <= 3.0:
+    print(x, "|", f2(x))
+    x = round(x + 0.5, 2)
+    print("\nПроверка целых точек:")
+for p in [-3, -2, -1, 0, 1, 2, 3]:
+    print("f(", p, ") =", f2(p))
+intervals = [[-2.5, -1.5], [-0.5, 0.5], [1.5, 2.5]]
+exact_roots = [-2, 0, 2]
+print("\nинтервал | корень (числ.) | корень (аналит.) | |Δ| | итераций")
+for i in range(3):
+    a = intervals[i][0]
+    b = intervals[i][1]
+    exact = exact_roots[i]
+
+    root, history = bisection(f2, a, b, eps=1e-8)
+    delta = abs(root - exact)
+    steps = len(history)
+
+    print([a, b], "|", round(root, 8), "|", exact, "|", delta, "|", steps)
+
+root_all, history_all = bisection(f2, -3, 3, eps=1e-8)
+print("\nЗапуск на [-3, 3] целиком:")
+print("Найденный корень:", root_all, "| Итераций:", len(history_all))
+
+
+print("__---__" * 10)
+print("Задание №3")
+print("__---__" * 10)
+
+
+def f3(x):
+    return math.exp(x) - 3 * x
+print("f(0) =", f3(0))
+print("f(1) =", round(f3(1), 4))
+eps_list = [1e-2, 1e-4, 1e-6, 1e-8, 1e-10]
+iters_list = []
+for eps in eps_list:
+    root, history = bisection(f3, 0, 1, eps=eps)
+    n_fact = len(history)
+    iters_list.append(n_fact)
+    n_theor = math.ceil(math.log2(1 / eps)) + 1
+    final_len = history[-1][5]
+    print(eps, "|", n_fact, "|", n_theor, "|", final_len, "|", abs(f3(root)))
+plt.plot(eps_list, iters_list, marker="o", color="green")
+plt.xscale("log")
+plt.gca().invert_xaxis()
+plt.grid(True)
+plt.title("Задача 3: Зависимость числа итераций от точности eps")
+plt.xlabel("Точность eps (лог-шкала)")
+plt.ylabel("Число итераций")
+plt.show()

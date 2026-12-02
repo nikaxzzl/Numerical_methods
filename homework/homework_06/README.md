@@ -1,219 +1,109 @@
 ### Задача 1 
 ```python
-import matplotlib.pyplot as plt
-
-
 def f(x):
-    return x**3 -2*x-5
-def df(x):
-    return 3*x**2-2
-def bisection(f, a,b, eps=1e-10):
-    if f(a) * f(b)>0:
-        print("На концах трезков значи одинаковые\n")
-    for i in range(1,1000):
-        c = (a+b)/2.0
-        if abs(f(c)) < eps or (b-a)/ 2.0 <eps:
-            return c, i
-        if f(a)*f(c) < 0:
-            b=c
-        else:
-            a=c
+    return x**3 - 2 * x - 5
 
-
-def newton(f, df, x0, eps=1e-10, max_iter=100):
-    x = float(x0)
-    history=[]
-
-    for i in range (1,max_iter+1):
-        fx= f(x)
-        dfx=df(x)
-        if abs(dfx) < 1e-15:
-            return None, i, history
-        step = fx/dfx
-        x_next = x-step
-        history.append((i,x,fx,dfx,abs(step)))
-        if abs(step) < eps and abs(f(x_next)) <eps:
-            return x_next, i, history
-        x=x_next
-    return None, max_iter, history
-def secan(f, x0, x1, eps=1e-10, max_iter=100):
-    x_pred = float(x0)
-    x_tek = float(x1)
-    history =[]
-    for i in range (1,max_iter+1):
-        f_pred = f(x_pred)
-        f_tek = f(x_tek)
-        step = f_tek*(x_tek -x_pred)/(f_tek -f_pred)
-        x_next = x_tek - step
-        history.append((i, x_tek, f_tek, abs(step)))
-        if abs(step)<eps and abs(f(x_next)) < eps:
-            return x_next, i, history
-        x_pred = x_tek
-        x_tek =  x_next
-print(f"Локализация: f(2) = {f(2)}, f(3) = {f(3)}\n")
-root_bis, iter_bis = bisection(f, 2, 3, 1e-10)
-root_new, iter_new, log_new = newton(f, df, 2, 1e-10)
-root_sec, iter_sec, log_sec = secan(f, 2, 3, 1e-10)
-print("Журнал итераций (Ньютон):")
-for it, x, fx, dfx, st in log_new:
-    print(f"Итер {it}: x = {x:.12f}, f(x) = {fx:.2e}, шаг = {st:.2e}")
-
-print("\nЖурнал итераций (Секущие):")
-for it, x, fx, st in log_sec:
-    print(f"Итер {it}: x = {x:.12f}, f(x) = {fx:.2e}, шаг = {st:.2e}")
-print("\nИтоговая таблица:")
-print(f"{'Метод':<10} | {'Корень':<16} | {'Итераций'}")
-print("-" * 38)
-print(f"{'Бисекция':<10} | {root_bis:<16.12f} | {iter_bis}\n{'Секущие':<10} | {root_sec:<16.12f} | {iter_sec}\n{'Ньютон':<10} | {root_new:<16.12f} | {iter_new}")
-print(f"\nВывод: Ньютон быстрее бисекции в {iter_bis / iter_new:.1f} раз(а)\nРазница корней: {abs(root_new - root_bis):.2e} (< 1e-10, совпадают).")
-x_list = []
-y_list = []
-x = -1.0
-while x <= 3.0:
-    x_list.append(x)
-    y_list.append(f(x))
-    x += 0.1
-plt.plot(x_list, y_list) 
-plt.axhline(0, color="black")
-plt.axvline(0, color="black")
-plt.grid(True)
-plt.show()
-```
-![](screen/01.png)
-![](screen/график_01.png)
-**Вывод:** Методу Ньютона хватило 5 шагов, а бисекции 32, следовательно Ньютон быстрее примерно 6.4 При этом все три метода нашли один и тот же корень ч примерно 2.094551481542. Разница между корнями: 2.94e-12
-
-
-### Задание 2
-```python
-
-print("ЗАДАЧА №2")
-def f(x):
-    return x**3 - 2 * x + 2
-def df(x):
-    return 3 * x**2 - 2
-def bisection(f, a,b, eps=1e-10):
+def bisection(f, a, b, eps=1e-6, max_iter=100):
     if f(a) * f(b) > 0:
-        print("На концах отрезка знаки одинаковые\n")
-    for i in range(1, 1000):
-        c=(a+b)/2.0
-        if abs(f(c)) < eps or abs(b-a)/2.0 < eps:
-            return c, i
-        if f(a) * f(c) < 0:
+        print("На концах отрезка нет смены знака!")
+        return None, []
+    history = []
+    for k in range(1, max_iter + 1):
+        c = (a + b) / 2
+        fc = f(c)
+        length = b - a
+        history.append([k, a, b, c, fc, length])
+
+        if length < eps or fc == 0:
+            return c, history
+        if f(a) * fc < 0:
             b = c
         else:
             a = c
-         
-def newton(f, df, x0, eps=1e-10, max_iter=100):
-    x = float(x0)
-    history = []
 
-    for i in range (1, max_iter+1):
-        fx=f(x)
-        dfx = df(x)
-        if abs(dfx) < 1e-15:
-            return None, i, history
-        step = fx / dfx
-        x_next = x -step
-        history.append((i, x,fx,dfx,abs(step)))
-        if abs(step) < eps and abs(f(x_next)) < eps:
-            return x_next, i, history
-        x = x_next
-    return None, max_iter, history
-def secan(f, x0, x1, eps=1e-10, max_iter=100):
-    x_pred = float(x0)
-    x_tek = float(x1)
-    history = []
-    for i in range(1, max_iter+1):
-        f_pred = f(x_pred)
-        f_tek = f(x_tek)
-        if abs(f_tek - f_pred)< 1e-15:
-            return None, i, history
-        step = f_tek *(x_tek - x_pred)/ (f_tek - f_pred)
-        x_next = x_tek -step
-        history.append((i, x_tek, f_tek, abs(step)))
-        if abs(step) < eps and abs(f(x_next)) < eps:
-            return x_next, i, history
-        x_pred = x_tek
-        x_tek = x_next
-    return None, max_iter, history
-x_list = [i / 10 for i in range(-30, 31)]
-y_list = [f(x) for x in x_list]
-plt.plot(x_list, y_list)
-plt.axhline(0, color="black")
-plt.axvline(0, color="black")
-plt.grid(True)
-plt.title("График f(x) = x^3 - 2x + 2 на [-3, 3]")
-plt.show()
-root_new0, iter_new0, log_new0 = newton(f, df, 0, 1e-10, max_iter=10)
-print("Журнал итераций (Ньютон, x0 = 0):")
-for it, x, fx, dfx, st in log_new0:
-    print(f"Итер {it}: x = {x:.6f}, f(x) = {fx:.2e}, f'(x) = {dfx:.2e}, шаг = {st:.2e}")
+    return (a + b) / 2, history
+print("__---__" *10)
+print("Задание №1")
+print("__---__" *10)
+print("f(2) =", f(2))
+print("f(3) =", f(3))
+root, history = bisection(f, 2, 3, eps=1e-6)
+print("\nk | a | b | c | f(c) | b-a")
+for row in history:
+    k = row[0]
+    a = round(row[1], 6)
+    b = round(row[2], 6)
+    c = round(row[3], 6)
+    fc = round(row[4], 6)
+    length = round(row[5], 7)
+    print(k, "|", a, "|", b, "|", c, "|", fc, "|", length)
+print("\nНайденный корень:", round(root, 6))
+print("|f(x)| =", abs(f(root)))
+print("Меньше 10^-6?", abs(f(root)) < 1e-6)
+```
+![](screen/01.png)
+**Вывод:** a-b длина отрезка интервала стала меньше на 21 итерации = 10^-6. Это совпадает с теорией: log2 (1/10^−6) = примерно 19.93, при округлении в большую сторону дает 20 делений отрезка по полам 
 
-root_new2, iter_new2, _ = newton(f, df, -2, 1e-10)
-root_sec, iter_sec, _ = secan(f, -2, -1, 1e-10)
-root_bis, iter_bis = bisection(f, -2, -1, 1e-10)
-print("\nИтоговая таблица:")
-print(f"{'Метод':<10} | {'Старт':<10} | {'Корень':<18} | {'Итераций'}")
-print("-" * 54)
-res_new0 = "не сошёлся (цикл)" if root_new0 is None else f"{root_new0:.12f}"
-print(f"{'Ньютон':<10} | {'0':<10} | {res_new0:<18} | {iter_new0}")
-print(f"{'Ньютон':<10} | {'-2':<10} | {root_new2:<18.12f} | {iter_new2}")
-print(f"{'Секущие':<10} | {'-2, -1':<10} | {root_sec:<18.12f} | {iter_sec}")
-print(f"{'Бисекция':<10} | {'[-2, -1]':<10} | {root_bis:<18.12f} | {iter_bis}")
+### Задача 2
+```python
+def f2(x):
+    return x**3 - 4 * x
+print("Таблица значений на [-3, 3] с шагом 0.5:")
+print("x | f(x)")
+x = -3.0
+while x <= 3.0:
+    print(x, "|", f2(x))
+    x = round(x + 0.5, 2)
+    print("\nПроверка целых точек:")
+for p in [-3, -2, -1, 0, 1, 2, 3]:
+    print("f(", p, ") =", f2(p))
+intervals = [[-2.5, -1.5], [-0.5, 0.5], [1.5, 2.5]]
+exact_roots = [-2, 0, 2]
+print("\nинтервал | корень (числ.) | корень (аналит.) | |Δ| | итераций")
+for i in range(3):
+    a = intervals[i][0]
+    b = intervals[i][1]
+    exact = exact_roots[i]
+
+    root, history = bisection(f2, a, b, eps=1e-8)
+    delta = abs(root - exact)
+    steps = len(history)
+
+    print([a, b], "|", round(root, 8), "|", exact, "|", delta, "|", steps)
+
+root_all, history_all = bisection(f2, -3, 3, eps=1e-8)
+print("\nЗапуск на [-3, 3] целиком:")
+print("Найденный корень:", root_all, "| Итераций:", len(history_all))
 ```
 ![](screen/02.png)
-![](screen/график_02.png)
-**Вывод:** если начать с нуля, то метод НЬЮТОН НЕ НАХОДИТ КОРЕНЬ, а ходито по кругу, потому что касательные в данных точках перекидывают его друг в друга, это происходит из-за производной f`(x)=3x^2−2. Из-за нуля она отрицательная, поэтому касательная уводит в единицу, а в единице она уже положительная и возвращает обратно в ноль. Если начать с х0 = -2, метод находится за 5 шагов
+**Вывод:** Число итераций для все корней однакаво, так как интервалы симметричны относительно корней  (-2,0,2) => середина отрезка сразу оказывается точкой с f(c)=0.  При бисекции на всем [−3,3] без локализации метод работает без ошибок, но найдет только средний корень (х = 0 за 1 итерацию), а два других корня потеряет
 
-### Задание 3
-```python 
-def make_funcs(k):
-    f = lambda x: math.cos(x) - k * x
-    df = lambda x: -math.sin(x) - k
-    return f, df
+### Задача 3
+```python
 
-f_05, df_05 = make_funcs(0.5)
-print("1. Локализация корня при k = 0.5 на отрезке [0, 2]:")
-print(f"   f(0) = {f_05(0):.4f} > 0, f(2) = {f_05(2):.4f} < 0 (знаки разные)\n")
 
-r_bis, it_bis = bisection(f_05, 0.0, 2.0, eps=1e-10)
-r_new, it_new, log_new3 = newton(f_05, df_05, 0.0, eps=1e-10)
-r_sec, it_sec, log_sec3 = secan(f_05, 0.0, 2.0, eps=1e-10)
-
-print("Журнал итераций (Ньютон, k = 0.5):")
-for it, x, fx, dfx, st in log_new3:
-    print(f"Итер {it}: x = {x:.12f}, f(x) = {fx:.2e}, шаг = {st:.2e}")
-
-print("\nЖурнал итераций (Секущие, k = 0.5):")
-for it, x, fx, st in log_sec3:
-    print(f"Итер {it}: x = {x:.12f}, f(x) = {fx:.2e}, шаг = {st:.2e}")
-
-print("\nСравнение трёх методов (k = 0.5, eps = 1e-10):")
-print(f"{'Метод':<12} | {'Корень':<15} | {'Итераций':<10}")
-print("-" * 42)
-print(f"{'Бисекция':<12} | {r_bis:<15.10f} | {it_bis:<10}")
-print(f"{'Секущие':<12} | {r_sec:<15.10f} | {it_sec:<10}")
-print(f"{'Ньютон':<12} | {r_new:<15.10f} | {it_new:<10}\n")
-
-print("2. Таблица зависимости от параметра k (метод Ньютона, eps = 1e-10):")
-print(f"{'k':<6} | {'Корень':<15} | {'Итераций Ньютона':<18}")
-print("-" * 45)
-for k_val in [0.5, 1, 2, 5]:
-    fk, dfk = make_funcs(k_val)
-    root_k, iters_k, _ = newton(fk, dfk, 0.0, eps=1e-10)
-    print(f"{k_val:<6} | {root_k:<15.10f} | {iters_k:<18}")
-
-print("\n3. Таблица зависимости от точности eps (k = 0.5, метод Ньютона):")
-x_exact, _, _ = newton(f_05, df_05, 0.0, eps=1e-15)
-print(f"{'eps':<8} | {'Итераций':<10} | {'Фактическая ошибка':<20}")
-print("-" * 45)
-for eps_val in [1e-4, 1e-8, 1e-12]:
-    root_e, iters_e, _ = newton(f_05, df_05, 0.0, eps=eps_val)
-    actual_error = abs(root_e - x_exact)
-    print(f"{eps_val:<8.0e} | {iters_e:<10} | {actual_error:<20.2e}")
-
+def f3(x):
+    return math.exp(x) - 3 * x
+print("f(0) =", f3(0))
+print("f(1) =", round(f3(1), 4))
+eps_list = [1e-2, 1e-4, 1e-6, 1e-8, 1e-10]
+iters_list = []
+for eps in eps_list:
+    root, history = bisection(f3, 0, 1, eps=eps)
+    n_fact = len(history)
+    iters_list.append(n_fact)
+    n_theor = math.ceil(math.log2(1 / eps)) + 1
+    final_len = history[-1][5]
+    print(eps, "|", n_fact, "|", n_theor, "|", final_len, "|", abs(f3(root)))
+plt.plot(eps_list, iters_list, marker="o", color="green")
+plt.xscale("log")
+plt.gca().invert_xaxis()
+plt.grid(True)
+plt.title("Задача 3: Зависимость числа итераций от точности eps")
+plt.xlabel("Точность eps (лог-шкала)")
+plt.ylabel("Число итераций")
+plt.show()
 ```
 ![](screen/03.png)
-
-**Вывод:** При увеличении k (от 0.5 до 5) корень приближается к x0=0. Число метода Ньютона с 6 понижается до 4. Ужесточеение ε от 10^-4 до 10^-12 требует еще одну итерации на каждые два знака точности, так как верные знаки удваиваются. Это  подтверждает квадратичную сходимость метода.
+![](screen/график.png)
+**Вывод:** При увеличении точности на два порядка число итераций стабильно растет на 6-7, в табличке шаги идут 8,15,21,28, 35 - это соотвествует теории: log2(100) = 6.64 (примерно) это дает линейный рост на графике.  Метод бисекции называют гарантированно сходящимся, потому что если на концах непрерывной функции знаки разные, корень точно не выйдет за пределы интервала. Медленным называют, потому что на каждом шаге отрезок сокращается всего вдвое и метод не использует информацию о производной
