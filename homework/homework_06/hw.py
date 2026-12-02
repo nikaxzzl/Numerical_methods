@@ -84,7 +84,6 @@ print("__---__" * 10)
 print("Задание №3")
 print("__---__" * 10)
 
-
 def f3(x):
     return math.exp(x) - 3 * x
 print("f(0) =", f3(0))
@@ -95,7 +94,7 @@ for eps in eps_list:
     root, history = bisection(f3, 0, 1, eps=eps)
     n_fact = len(history)
     iters_list.append(n_fact)
-    n_theor = math.ceil(math.log2(1 / eps)) + 1
+    n_theor = math.ceil(math.log2(1 / eps))
     final_len = history[-1][5]
     print(eps, "|", n_fact, "|", n_theor, "|", final_len, "|", abs(f3(root)))
 plt.plot(eps_list, iters_list, marker="o", color="green")
