@@ -11,6 +11,10 @@ def bisection(f, a, b, eps=1e-6, max_iter=100):
     for k in range(1, max_iter + 1):
         c = (a + b) / 2
         fc = f(c)
+        if f(a) * fc < 0:                  
+            b = c
+        else:
+            a = c
         length = b - a
         history.append([k, a, b, c, fc, length])
 
@@ -54,7 +58,7 @@ x = -3.0
 while x <= 3.0:
     print(x, "|", f2(x))
     x = round(x + 0.5, 2)
-    print("\nПроверка целых точек:")
+print("\nПроверка целых точек:")
 for p in [-3, -2, -1, 0, 1, 2, 3]:
     print("f(", p, ") =", f2(p))
 intervals = [[-2.5, -1.5], [-0.5, 0.5], [1.5, 2.5]]
@@ -80,8 +84,6 @@ print("Найденный корень:", root_all, "| Итераций:", len(h
 
 ### Задача 3
 ```python
-
-
 def f3(x):
     return math.exp(x) - 3 * x
 print("f(0) =", f3(0))
@@ -92,7 +94,7 @@ for eps in eps_list:
     root, history = bisection(f3, 0, 1, eps=eps)
     n_fact = len(history)
     iters_list.append(n_fact)
-    n_theor = math.ceil(math.log2(1 / eps)) + 1
+    n_theor = math.ceil(math.log2(1 / eps))
     final_len = history[-1][5]
     print(eps, "|", n_fact, "|", n_theor, "|", final_len, "|", abs(f3(root)))
 plt.plot(eps_list, iters_list, marker="o", color="green")

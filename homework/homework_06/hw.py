@@ -11,6 +11,10 @@ def bisection(f, a, b, eps=1e-6, max_iter=100):
     for k in range(1, max_iter + 1):
         c = (a + b) / 2
         fc = f(c)
+        if f(a) * fc < 0:                  
+            b = c
+        else:
+            a = c
         length = b - a
         history.append([k, a, b, c, fc, length])
 
@@ -54,7 +58,7 @@ x = -3.0
 while x <= 3.0:
     print(x, "|", f2(x))
     x = round(x + 0.5, 2)
-    print("\nПроверка целых точек:")
+print("\nПроверка целых точек:")
 for p in [-3, -2, -1, 0, 1, 2, 3]:
     print("f(", p, ") =", f2(p))
 intervals = [[-2.5, -1.5], [-0.5, 0.5], [1.5, 2.5]]
