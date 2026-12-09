@@ -22,7 +22,7 @@ def check_diagonal_dominance(A, name="Матрица A"):
     return all_strict
 
 
-def jacobi(A, b, x0=None, eps=1e-10, max_iter=1000, verbose=False):
+def jacobi(A, b, eps=1e-10, max_iter=1000, x0=None, verbose=False):
     """
     Метод Якоби для решения СЛАУ Ax = b.
     Возвращает: (x, journal, status)
