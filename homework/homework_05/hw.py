@@ -203,3 +203,4 @@ for eps_val in [1e-4, 1e-8, 1e-12]:
     root_e, iters_e, _ = newton(f_05, df_05, 0.0, eps=eps_val)
     actual_error = abs(root_e - x_exact)
     print(f"{eps_val:<8.0e} | {iters_e:<10} | {actual_error:<20.2e}")
+
