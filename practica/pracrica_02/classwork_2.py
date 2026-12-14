@@ -22,3 +22,4 @@ experiment(
     xs     = xs,
     f_exact= lambda x: 1.0 / (math.sqrt(x + 1) + math.sqrt(x))
 )
+
