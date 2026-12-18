@@ -124,13 +124,12 @@ print(f"\nnumpy.polyfit (deg=3): {np.round(coef3, 4)}")
 print(f"deg=3 -> R² = {r2_3:.4f} | RMSE = {rmse3:.4f}")
 
 
-# ── 5. Графики: данные + прямая, и остатки ─────────────────
-# левый: точки и прямая
-# ── 5. Графики: данные + модели, и остатки ─────────────────
+
+
 x_grid = np.linspace(-5.0, 5.0, 200)
 
 fig, axes = plt.subplots(1, 2, figsize=(14, 5))
-# левый: точки и три модели
+
 axes[0].scatter(x, y, alpha=0.6, color='steelblue', label='наблюдения')
 axes[0].plot(x_grid, np.polyval(coef1, x_grid), 'r-', lw=2, label=f'deg=1 (R²={r2_1:.3f})')
 axes[0].set_xlabel('x')
@@ -149,7 +148,7 @@ plt.tight_layout()
 plt.show()
 
 fig, axes = plt.subplots(1, 2, figsize=(14, 5))
-# левый: точки и три модели
+
 axes[0].scatter(x, y, alpha=0.6, color='steelblue', label='наблюдения')
 axes[0].plot(x_grid, np.polyval(coef2, x_grid), 'r-', lw=2, label=f'deg=2 (R²={r2_1:.3f})')
 axes[0].set_xlabel('x')
@@ -168,7 +167,7 @@ plt.tight_layout()
 plt.show()
 
 fig, axes = plt.subplots(1, 2, figsize=(14, 5))
-# левый: точки и три модели
+
 axes[0].scatter(x, y, alpha=0.6, color='steelblue', label='наблюдения')
 axes[0].plot(x_grid, np.polyval(coef3, x_grid), 'r-', lw=2, label=f'deg=3 (R²={r2_1:.3f})')
 axes[0].set_xlabel('x')
