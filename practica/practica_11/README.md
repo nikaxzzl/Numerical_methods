@@ -1,257 +1,232 @@
-# Практическая работа №11: Итерационный метод Якоби и анализ сходимости
+# Практическая работа №13: Итерационный метод Якоби и анализ сходимости
+## Задание 1
 
 ## Код программы
-
 ```python
 import numpy as np
 import matplotlib.pyplot as plt
-
-
-def jacobi(A, b, x0=None, eps=1e-10, max_iter=1000, verbose=False):
+# ── 1. Синтетические шумные данные ─────────────────────────
+# Истинная зависимость: y = 2.5x + 1.0, шум σ = 2.0
+rng = np.random.default_rng(0)
+n = 30
+x = rng.uniform(0, 10, n)
+y_true = 3 * x + 2.0
+y = y_true + rng.normal(0, 1.5, n)
+y[15] = y[15] + 20
+# ── 2. МНК для линейной модели (вручную) ───────────────────
+def least_squares_linear(x, y):
     """
-    Метод Якоби для решения Ax = b.
-    Возвращает: (x, journal, status)
-    x — найденное приближение
-    journal — список записей {iter, residual, step}
-    status — 'ok' | 'max_iter' | 'diverged'
+    Возвращает (a, b) для модели y = a*x + b по формулам нормальных уравнений.
     """
-    A = np.asarray(A, dtype=float)
-    b = np.asarray(b, dtype=float)
-    n = len(b)
-
-    if x0 is None:
-        x = np.zeros(n)
-    else:
-        x = np.array(x0, dtype=float)
-    diag = np.diag(A)
-    if np.any(np.abs(diag) < 1e-15):
-        raise ValueError("На диагонали есть нули — метод Якоби неприменим")
-    journal = []
-    prev_residual = None
-    for k in range(1, max_iter + 1):
-        # ── Итерация Якоби ──────────────────────────────────
-        x_new = (b - A @ x + diag * x) / diag
-        # ── Контрольные величины ────────────────────────────
-        residual = np.linalg.norm(A @ x_new - b)
-        step = np.linalg.norm(x_new - x)
-        journal.append({
-            "iter": k,
-            "residual": residual,
-            "step": step,
-        })
-        if verbose:
-            print(f"iter {k:3d}: residual = {residual:.3e}, "
-                  f"step = {step:.3e}")
-        # ── Проверка расходимости ───────────────────────────
-        if prev_residual is not None and residual > 1e6 * prev_residual:
-            return x_new, journal, "diverged"
-        prev_residual = residual
-        # ── Условия остановки ───────────────────────────────
-        if step < eps or residual < eps:
-            return x_new, journal, "ok"
-        x = x_new
-    return x, journal, "max_iter"
-
-
-# ── Задание №1 ─────────────────────────────────────────────
-b = np.array([6, 25, -11], dtype=float)
-eps = 1e-10
-A1 = np.array([[10, -1,  2], [-1, 11, -1], [2, -1, 10]], dtype=float)
-A2 = np.array([[ 5, -1,  2], [-1,  6, -1], [2, -1,  5]], dtype=float)
-A3 = np.array([[ 3, -1,  2], [-1,  4, -1], [2, -1,  3]], dtype=float)
-
-names = ["A1", "A2", "A3"]
-matrices = [A1, A2, A3]
-colors = ["green", "blue", "red"]
-
-plt.figure(figsize=(8, 5))
-for i in range(3):
-    name = names[i]
-    A = matrices[i]
-    color = colors[i]
-    print("Матрица:", name)
-    is_dom = True
-    for row in range(3):
-        diag_elem = abs(A[row, row])
-        other_sum = abs(A[row, 0]) + abs(A[row, 1]) + abs(A[row, 2]) - diag_elem
-        print("Строка", row + 1, ": |diag| =", diag_elem, ", сумма остальных =", other_sum)
-        if diag_elem <= other_sum:
-            is_dom = False
-
-    print("Строгое преобладание:", is_dom)
-    x, journal, status = jacobi(A, b, eps=eps)
-    iters_count = len(journal)
-    print("Статус:", status)
-    print("Количество итераций:", iters_count)
-
-    D = np.diag(np.diag(A))
-    D_inv = np.linalg.inv(D)
-    I = np.eye(3)
-    B_J = I - D_inv @ A
-
-    eig_vals = np.linalg.eigvals(B_J)
-    rho = np.max(np.abs(eig_vals))
-    print("Спектральный радиус rho:", round(rho, 4))
-    k_theor = np.log(eps) / np.log(rho)
-    print("Теоретическая оценка итераций:", round(k_theor, 1))
-
-    x_points = []
-    y_points = []
-    for record in journal:
-        x_points.append(record["iter"])
-        y_points.append(record["residual"])
-
-    plt.semilogy(x_points, y_points, color=color, marker="o", markersize=3, label=name)
-
-plt.xlabel("Номер итерации")
-plt.ylabel("Невязка")
-plt.title("Сравнение скорости сходимости для A1, A2 и A3")
-plt.grid(True)
-plt.legend()
-plt.show()
-
-# ── Задание №2 ─────────────────────────────────────────────
-print("=" * 80)
-print("Задание №2")
-print("=" * 80)
-
-alphas = [0.5, 0.8, 0.9, 0.99, 1.01, 1.1, 1.5]
-b = np.array([1.0, 1.0], dtype=float)
-journal_099 = []
-journal_101 = []
-
-print("alpha | статус | итераций | финальная невязка")
-print("----------------------------------------------")
-
-for alpha in alphas:
-    A = np.array([
-        [1.0, alpha],
-        [alpha, 1.0]
-    ], dtype=float)
-    x, journal, status = jacobi(A, b, eps=1e-10, max_iter=200)
-    last_record = journal[-1]
-    final_res = last_record["residual"]
-
-    print(alpha, "|", status, "|", len(journal), "|", f"{final_res:.3e}")
-    if alpha == 0.99:
-        journal_099 = journal
-    if alpha == 1.01:
-        journal_101 = journal
-
-alpha_list = np.linspace(0, 2, 200)
-rho_list = []
-for a in alpha_list:
-    A_temp = np.array([[1.0, a], [a, 1.0]], dtype=float)
-    D = np.diag(np.diag(A_temp))
-    D_inv = np.linalg.inv(D)
-    I = np.eye(2)
-    B_J = I - D_inv @ A_temp
-    eig_vals = np.linalg.eigvals(B_J)
-    rho = np.max(np.abs(eig_vals))
-    rho_list.append(rho)
-
-plt.figure(figsize=(8, 5))
-plt.plot(alpha_list, rho_list, color="blue", label="rho(B_J)")
-plt.plot(1.0, 1.0, color="red", marker="o", markersize=8, label="Точка rho = 1 (alpha = 1)")
-plt.axhline(1.0, color="gray", linestyle="--")
-plt.axvline(1.0, color="gray", linestyle="--")
-plt.xlabel("Параметр alpha")
-plt.ylabel("Спектральный радиус rho")
-plt.title("Зависимость rho(B_J) от alpha")
-plt.grid(True)
-plt.legend()
-plt.show()
-
-x_099 = []
-y_099 = []
-for record in journal_099:
-    x_099.append(record['iter'])
-    y_099.append(record['residual'])
-
-x_101 = []
-y_101 = []
-for record in journal_101:
-    x_101.append(record['iter'])
-    y_101.append(record['residual'])
-
-plt.figure(figsize=(8, 5))
-plt.semilogy(x_099, y_099, color='green', label="a = 0.99 (убывает)")
-plt.semilogy(x_101, y_101, color="red", label="a = 1.01 (растет)")
-plt.xlabel("Номер итерации")
-plt.ylabel("Невязка")
-plt.title("Сравнение невязки вблизи границы сходимости")
-plt.grid(True)
-plt.legend()
+    n = len(x)
+    sum_x = np.sum(x)
+    sum_y = np.sum(y)
+    sum_xx = np.sum(x * x)
+    sum_xy = np.sum(x * y)
+    a = (n * sum_xy - sum_x * sum_y) / (n * sum_xx - sum_x ** 2)
+    b = (sum_y - a * sum_x) / n
+    return a, b
+a, b = least_squares_linear(x, y)
+print(f"МНК (вручную): y = {a:.4f} x + {b:.4f}")
+# ── 3. Проверка через numpy.polyfit ────────────────────────
+coef = np.polyfit(x, y, deg=1) # [наклон, сдвиг]
+print(f"numpy.polyfit: y = {coef[0]:.4f} x + {coef[1]:.4f}")
+print(f"Совпадает: {np.allclose([a, b], coef)}")
+# ── 4. Прогноз, остатки, метрики ───────────────────────────
+y_pred = a * x + b
+residuals = y - y_pred
+ss_res = np.sum(residuals ** 2)
+ss_tot = np.sum((y - y.mean()) ** 2)
+r2 = 1 - ss_res / ss_tot
+rmse = np.sqrt(ss_res / n)
+print(f"\nR² = {r2:.4f}")
+print(f"RMSE = {rmse:.4f} (истинный шум σ = 2.0)")
+print(f"max |остаток| = {np.max(np.abs(residuals)):.4f}")
+# ── 5. Графики: данные + прямая, и остатки ─────────────────
+fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+# левый: точки и прямая
+axes[0].scatter(x, y, alpha=0.6, color='steelblue', label='наблюдения')
+axes[0].plot(x, y_pred, 'r-', lw=2, label=f'МНК: y = {a:.3f}x + {b:.3f}')
+axes[0].plot(x, y_true, 'g--', lw=1, alpha=0.7, label='истина:y = 2.5x + 1')
+axes[0].set_xlabel('x')
+axes[0].set_ylabel('y')
+axes[0].set_title(f'Линейная аппроксимация, R² = {r2:.4f}')
+axes[0].grid(True, alpha=0.3)
+axes[0].legend()
+# правый: остатки от прогноза
+axes[1].scatter(y_pred, residuals, alpha=0.6, color='crimson')
+axes[1].axhline(0, color='black', lw=1, linestyle='--')
+axes[1].set_xlabel('прогноз ŷ')
+axes[1].set_ylabel('остаток y − ŷ')
+axes[1].set_title('График остатков')
+axes[1].grid(True, alpha=0.3)
+plt.tight_layout()
 plt.show()
 ```
-
----
-
 ## Результат выполнения
 
-### Задание №1: Исследование сходимости для матриц с разным диагональным преобладанием
-
-#### Текстовый вывод
+![](01.png)
 ```text
-Матрица: A1
-Строка 1 : |diag| = 10.0 , сумма остальных = 3.0
-Строка 2 : |diag| = 11.0 , сумма остальных = 2.0
-Строка 3 : |diag| = 10.0 , сумма остальных = 3.0
-Строгое преобладание: True
-Статус: ok
-Количество итераций: 19
-Спектральный радиус rho: 0.2679
-Теоретическая оценка итераций: 17.5
+МНК (вручную): y = 2.9564 x + 2.3091
+numpy.polyfit: y = 2.9564 x + 2.3091
+Совпадает: True
 
-Матрица: A2
-Строка 1 : |diag| = 5.0 , сумма остальных = 3.0
-Строка 2 : |diag| = 6.0 , сумма остальных = 2.0
-Строка 3 : |diag| = 5.0 , сумма остальных = 3.0
-Строгое преобладание: True
-Статус: ok
-Количество итераций: 39
-Спектральный радиус rho: 0.5266
-Теоретическая оценка итераций: 35.9
-
-Матрица: A3
-Строка 1 : |diag| = 3.0 , сумма остальных = 3.0
-Строка 2 : |diag| = 4.0 , сумма остальных = 2.0
-Строка 3 : |diag| = 3.0 , сумма остальных = 3.0
-Строгое преобладание: False
-Статус: ok
-Количество итераций: 164
-Спектральный радиус rho: 0.8604
-Теоретическая оценка итераций: 153.1
+R² = 0.9582
+RMSE = 1.8372 (истинный шум σ = 2.0)
+max |остаток| = 19.3719
 ```
 
-#### Скриншоты выполнения
-![Вывод терминала по Заданию №1](screen/04.png)
 
-![Сравнение скорости сходимости для A1, A2 и A3](screen/01.png)
+## Задание 1
 
----
+## Код программы
+```python
 
-### Задание №2: Исследование границы сходимости при изменении параметра \(\alpha\)
+import numpy as np
+import matplotlib.pyplot as plt
+# ── 1. Синтетические шумные данные ─────────────────────────
+# Истинная зависимость: y = 2.5x + 1.0, шум σ = 2.0
+rng = np.random.default_rng(1)
+n = 40
+x = rng.uniform(-5.0, 5.0, n)
+y_true = 0.5 * x**2 + x + 3.0
+y = y_true + rng.normal(0.0, 1.0, n)
+# ── 2. МНК для линейной модели (вручную) ───────────────────
+def least_squares_linear(x, y):
+    """
+    Возвращает (a, b) для модели y = a*x + b по формулам нормальных уравнений.
+    """
+    n = len(x)
+    sum_x = np.sum(x)
+    sum_y = np.sum(y)
+    sum_xx = np.sum(x * x)
+    sum_xy = np.sum(x * y)
+    a = (n * sum_xy - sum_x * sum_y) / (n * sum_xx - sum_x ** 2)
+    b = (sum_y - a * sum_x) / n
+    return a, b
 
-#### Текстовый вывод
-```text
-================================================================================
-Задание №2
-================================================================================
-alpha | статус | итераций | финальная невязка
-----------------------------------------------
-0.5 | ok | 34 | 8.232e-11
-0.8 | ok | 105 | 9.440e-11
-0.9 | max_iter | 200 | 9.977e-10
-0.99 | max_iter | 200 | 1.895e-01
-1.01 | max_iter | 200 | 1.035e+01
-1.1 | max_iter | 200 | 2.686e+08
-1.5 | max_iter | 200 | 2.338e+35
+a, b = least_squares_linear(x, y)
+print(f"МНК (вручную): y = {a:.4f} x + {b:.4f}")
+# ── 3. Проверка через numpy.polyfit ────────────────────────
+coef1 = np.polyfit(x, y, deg=1) # [наклон, сдвиг]
+print(f"numpy.polyfit: y = {coef1[0]:.4f} x + {coef1[1]:.4f}")
+print(f"Совпадает: {np.allclose([a, b], coef1)}")
+
+y_pred = np.polyval(coef1, x)
+residuals1 = y - y_pred
+ss_res1 = np.sum(residuals1 ** 2)
+ss_tot1 = np.sum((y - y.mean()) ** 2)
+r2_1 = 1 - ss_res1 / ss_tot1
+rmse1 = np.sqrt(ss_res1 / n)
+print(f"deg=1 -> R² = {r2_1:.4f} | RMSE = {rmse1:.4f}")
+
+# ── 4. Прогноз, остатки, метрики ───────────────────────────
+coef2 = np.polyfit(x, y, deg=2)
+
+
+y_pred = np.polyval(coef2, x)
+residuals2 = y - y_pred
+ss_res2 = np.sum(residuals2 ** 2)
+ss_tot2 = np.sum((y - y.mean()) ** 2)
+r2_2 = 1 - ss_res2 / ss_tot2
+rmse2 = np.sqrt(ss_res2 / n)
+
+print(f"\nnumpy.polyfit (deg=2): {np.round(coef2, 4)}")
+print(f"deg=2 -> R² = {r2_2:.4f} | RMSE = {rmse2:.4f}")
+
+
+coef3 = np.polyfit(x, y, deg=3)
+y_pred = np.polyval(coef3, x)
+residuals3 = y - y_pred
+ss_res3 = np.sum(residuals3 ** 2)
+ss_tot3 = np.sum((y - y.mean()) ** 2)
+r2_3 = 1 - ss_res3 / ss_tot3
+rmse3 = np.sqrt(ss_res3 / n)
+print(f"\nnumpy.polyfit (deg=3): {np.round(coef3, 4)}")
+print(f"deg=3 -> R² = {r2_3:.4f} | RMSE = {rmse3:.4f}")
+
+
+# ── 5. Графики: данные + прямая, и остатки ─────────────────
+# левый: точки и прямая
+# ── 5. Графики: данные + модели, и остатки ─────────────────
+x_grid = np.linspace(-5.0, 5.0, 200)
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+# левый: точки и три модели
+axes[0].scatter(x, y, alpha=0.6, color='steelblue', label='наблюдения')
+axes[0].plot(x_grid, np.polyval(coef1, x_grid), 'r-', lw=2, label=f'deg=1 (R²={r2_1:.3f})')
+axes[0].set_xlabel('x')
+axes[0].set_ylabel('y')
+axes[0].set_title('Сравнение моделей (deg = 1, 2, 3)')
+axes[0].grid(True, alpha=0.3)
+axes[0].legend()
+axes[1].scatter(x, residuals1, alpha=0.7, color='crimson', label='остатки deg=1')
+axes[1].axhline(0, color='black', lw=1, linestyle='--')
+axes[1].set_xlabel('x')
+axes[1].set_ylabel('остаток y − ŷ')
+axes[1].set_title('График остатков')
+axes[1].grid(True, alpha=0.3)
+axes[1].legend()
+plt.tight_layout()
+plt.show()
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+# левый: точки и три модели
+axes[0].scatter(x, y, alpha=0.6, color='steelblue', label='наблюдения')
+axes[0].plot(x_grid, np.polyval(coef2, x_grid), 'r-', lw=2, label=f'deg=2 (R²={r2_1:.3f})')
+axes[0].set_xlabel('x')
+axes[0].set_ylabel('y')
+axes[0].set_title('Сравнение моделей (deg = 1, 2, 3)')
+axes[0].grid(True, alpha=0.3)
+axes[0].legend()
+axes[1].scatter(x, residuals2, alpha=0.7, color='crimson', label='остатки deg=2')
+axes[1].axhline(0, color='black', lw=1, linestyle='--')
+axes[1].set_xlabel('x')
+axes[1].set_ylabel('остаток y − ŷ')
+axes[1].set_title('График остатков')
+axes[1].grid(True, alpha=0.3)
+axes[1].legend()
+plt.tight_layout()
+plt.show()
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+# левый: точки и три модели
+axes[0].scatter(x, y, alpha=0.6, color='steelblue', label='наблюдения')
+axes[0].plot(x_grid, np.polyval(coef3, x_grid), 'r-', lw=2, label=f'deg=3 (R²={r2_1:.3f})')
+axes[0].set_xlabel('x')
+axes[0].set_ylabel('y')
+axes[0].set_title('Сравнение моделей (deg = 1, 2, 3)')
+axes[0].grid(True, alpha=0.3)
+axes[0].legend()
+axes[1].scatter(x, residuals3, alpha=0.7, color='crimson', label='остатки deg=1')
+axes[1].axhline(0, color='black', lw=1, linestyle='--')
+axes[1].set_xlabel('x')
+axes[1].set_ylabel('остаток y − ŷ')
+axes[1].set_title('График остатков')
+axes[1].grid(True, alpha=0.3)
+axes[1].legend()
+plt.tight_layout()
+plt.show()
 ```
+![](2.png)
+![](3.png)
+![](4.png)
+```text
+МНК (вручную): y = 2.7582 x + 4.3729
+numpy.polyfit: y = 2.7582 x + 4.3729
+Совпадает: True
 
-#### Скриншоты выполнения
-![Вывод терминала по Заданию №2](screen/05.png)
+R² = 0.8536
+RMSE = 3.6187 (истинный шум σ = 2.0)
+max |остаток| = 17.5809
+МНК (вручную): y = 1.1350 x + 6.9234
+numpy.polyfit: y = 1.1350 x + 6.9234
+Совпадает: True
+deg=1 -> R² = 0.4068 | RMSE = 3.9047
 
-![Зависимость спектрального радиуса rho от alpha](screen/02.png)
+numpy.polyfit (deg=2): [0.4895 0.9377 2.9538]
+deg=2 -> R² = 0.9807 | RMSE = 0.7040
 
-![Сравнение невязки вблизи границы сходимости](screen/03.png)
+numpy.polyfit (deg=3): [-0.0177  0.4946  1.2158  2.9688]
+deg=3 -> R² = 0.9848 | RMSE = 0.6260
+```

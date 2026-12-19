@@ -1,235 +1,148 @@
-# Практическая работа: Решение СЛАУ методом Гаусса и анализ обусловленности
+# Практическая работа №12: Итерационный метод Якоби и анализ сходимости
+## Задание 1
 
 ## Код программы
-
 ```python
 import numpy as np
-
-
-def print_augmented(A, b, title=""):
-    """Печатает расширенную матрицу [A | b]."""
-    if title:
-        print(f"\n{title}")
-    n = len(A)
+import matplotlib.pyplot as plt
+# ── Данные: таблица значений sin(x) ────────────────────────
+x_table = np.array([0,1,2,3,4])
+y_table = np.exp(x_table)
+print("Таблица:")
+print("x:", x_table)
+print("y:", np.round(y_table, 4))
+# ── Линейная интерполяция ──────────────────────────────────
+def linear_interp(x_nodes, y_nodes, x):
+    """
+    Кусочно-линейная интерполяция.
+    Ищет отрезок [x_i, x_{i+1}], содержащий x, и вычисляет y на прямой.
+    """
+    for i in range(len(x_nodes) - 1):
+        if x_nodes[i] <= x <= x_nodes[i + 1]:
+            t = (x - x_nodes[i]) / (x_nodes[i + 1] - x_nodes[i])
+            return y_nodes[i] + t * (y_nodes[i + 1] - y_nodes[i])
+    raise ValueError(f"x={x} вне диапазона [{x_nodes[0]}, {x_nodes[-1]}]")
+# ── Полином Лагранжа ───────────────────────────────────────
+def lagrange(x_nodes, y_nodes, x):
+    """
+    Интерполяционный полином Лагранжа.
+    Суммирует y_i * L_i(x), где L_i(x) = prod_{j != i} (x - x_j)/(x_i - x_j).
+    """
+    n = len(x_nodes)
+    result = 0.0
     for i in range(n):
-        row = " ".join(f"{A[i][j]:9.4f}" for j in range(n))
-        print(f"[ {row} | {b[i]:9.4f} ]")
+        L_i = 1.0
+        for j in range(n):
+            if i != j:
+                L_i *= (x - x_nodes[j]) / (x_nodes[i] - x_nodes[j])
+        result += y_nodes[i] * L_i
+    return result
+# ── Восстановление промежуточных значений ──────────────────
+x_test = np.array([0.5, 1.5, 2.5, 3.5])
+print("\nВосстановленные значения:")
+print(f"{'x':>6} | {'sin(x)':>10} | {'линейно':>10} | {'Лагранж':>10} | "
+      f"{'ошибка лин':>12} | {'ошибка Лагр':>12}")
+print("-" * 75)
+for x in x_test:
+    true_val = np.exp(x) # «эталон»
+    lin = linear_interp(x_table, y_table, x)
+    lag = lagrange(x_table, y_table, x)
+    err_lin = abs(lin - true_val)
+    err_lag = abs(lag - true_val)
+    print(f"{x:>6.2f} | {true_val:>10.6f} | {lin:>10.6f} | {lag:>10.6f} | "
+          f"{err_lin:>12.2e} | {err_lag:>12.2e}")
+# ── Визуализация ───────────────────────────────────────────
+x_dense = np.linspace(x_table[0], x_table[-1], 300)
+y_linear = np.array([linear_interp(x_table, y_table, x) for x in x_dense])
+y_lagrange = np.array([lagrange(x_table, y_table, x) for x in x_dense])
+plt.figure(figsize=(10, 6))
+plt.plot(x_dense, np.exp(x_dense), 'k--', lw=1, label='exp(x) — истина')
+plt.plot(x_dense, y_linear, 'b-', lw=2, label='линейная интерполяция')
+plt.plot(x_dense, y_lagrange, 'r-', lw=1.5, label='полином Лагранжа')
+plt.plot(x_table, y_table, 'ko', markersize=8, label='узлы таблицы')
+plt.axhline(0, color='gray', lw=0.5)
+plt.grid(True, alpha=0.3)
+plt.legend()
+plt.title('Интерполяция табличных данных')
+plt.xlabel('x')
+plt.ylabel('y')
+plt.tight_layout()
+plt.show()
+```
 
 
-def gauss_solve_no_pivot(A, b, verbose=True, eps=1e-12):
+## Результат выполнения
+![](1.png)
+```text
+Восстановленные значения:
+     x |     sin(x) |    линейно |    Лагранж |   ошибка лин |  ошибка Лагр
+---------------------------------------------------------------------------
+  0.50 |   1.648721 |   1.859141 |   1.466639 |     2.10e-01 |     1.82e-01
+  1.50 |   4.481689 |   5.053669 |   4.571841 |     5.72e-01 |     9.02e-02
+  2.50 |  12.182494 |  13.737297 |  12.076491 |     1.55e+00 |     1.06e-01
+  3.50 |  33.115452 |  37.341843 |  33.412409 |     4.23e+00 |     2.97e-01
+```
+## Задание 2
+## Код программы
+```python
+def f(x):
+    return 1/ (1+25*x**2)
+def lagrange(x_nodes, y_nodes, x):
     """
-    Решает СЛАУ Ax = b методом Гаусса БЕЗ выбора ведущего элемента.
-    Возвращает вектор решения x.
+    Интерполяционный полином Лагранжа.
+    Суммирует y_i * L_i(x), где L_i(x) = prod_{j != i} (x - x_j)/(x_i - x_j).
     """
-    A = [row[:] for row in A]  # копия, чтобы не портить исходную матрицу
-    b = b[:]
-    n = len(A)
+    n = len(x_nodes)
+    result = 0.0
+    for i in range(n):
+        L_i = 1.0
+        for j in range(n):
+            if i != j:
+                L_i *= (x - x_nodes[j]) / (x_nodes[i] - x_nodes[j])
+        result += y_nodes[i] * L_i
+    return result
 
-    if verbose:
-        print_augmented(A, b, "Исходная расширенная матрица [A | b] (БЕЗ pivoting)")
+x_dense = np.linspace(-1.0, 1.0, 500)
+y_true = f(x_dense)
+print(f"{'n':>4} | {'Узлов':>6} | {'Максимальная ошибка':>20}")
+print("-" * 38)
+fig, axes = plt.subplots(2, 2, figsize=(12, 8))
+axes = axes.flatten()
+for idx, n in enumerate([4,8,12,16]):
+    x_nodes = np.linspace(-1.0, 1.0, n+1)
+    y_nodes = f(x_nodes)
 
-    # ── Прямой ход ──────────────────────────────────────────
-    for k in range(n):
-        if abs(A[k][k]) < eps:
-            raise ValueError("Нулевой ведущий элемент или матрица вырождена")
-
-        # Исключаем элементы под диагональю в столбце k
-        for i in range(k + 1, n):
-            factor = A[i][k] / A[k][k]
-            if abs(factor) < eps:
-                continue
-            for j in range(k, n):
-                A[i][j] -= factor * A[k][j]
-            b[i] -= factor * b[k]
-            if verbose:
-                print(f"\nШаг {k+1}: R{i+1} = R{i+1} − ({factor:.4f}) · R{k+1}")
-                print_augmented(A, b)
-
-    # ── Обратный ход ────────────────────────────────────────
-    x = [0.0] * n
-    if verbose:
-        print("\nОбратная подстановка:")
-    for i in range(n - 1, -1, -1):
-        s = sum(A[i][j] * x[j] for j in range(i + 1, n))
-        x[i] = (b[i] - s) / A[i][i]
-        if verbose:
-            print(f"x{i+1} = ({b[i]:.4f} − {s:.4f}) / {A[i][i]:.4f} = {x[i]:.4f}")
-
-    return x
-
-
-def gauss_solve(A, b, verbose=True, eps=1e-12):
-    """
-    Решает СЛАУ Ax = b методом Гаусса с частичным выбором ведущего элемента.
-    Возвращает вектор решения x и количество перестановок строк swaps.
-    """
-    A = [row[:] for row in A]  # копия, чтобы не портить исходную матрицу
-    b = b[:]
-    n = len(A)
-    swaps = 0
-
-    if verbose:
-        print_augmented(A, b, "Исходная расширенная матрица [A | b] (С pivoting)")
-
-    # ── Прямой ход ──────────────────────────────────────────
-    for k in range(n):
-        # 1. Выбор ведущего элемента: ищем максимум по модулю в столбце k
-        pivot = max(range(k, n), key=lambda i: abs(A[i][k]))
-        if abs(A[pivot][k]) < eps:
-            raise ValueError("Матрица вырождена или близка к вырожденной")
-
-        # 2. При необходимости меняем строки
-        if pivot != k:
-            A[k], A[pivot] = A[pivot], A[k]
-            b[k], b[pivot] = b[pivot], b[k]
-            swaps += 1
-            if verbose:
-                print(f"\nШаг {k+1}: меняем строки {k+1} и {pivot+1}")
-                print_augmented(A, b)
-
-        # 3. Исключаем элементы под диагональю в столбце k
-        for i in range(k + 1, n):
-            factor = A[i][k] / A[k][k]
-            if abs(factor) < eps:
-                continue
-            for j in range(k, n):
-                A[i][j] -= factor * A[k][j]
-            b[i] -= factor * b[k]
-            if verbose:
-                print(f"\nШаг {k+1}: R{i+1} = R{i+1} − ({factor:.4f}) · R{k+1}")
-                print_augmented(A, b)
-
-    # ── Обратный ход ────────────────────────────────────────
-    x = [0.0] * n
-    if verbose:
-        print("\nОбратная подстановка:")
-    for i in range(n - 1, -1, -1):
-        s = sum(A[i][j] * x[j] for j in range(i + 1, n))
-        x[i] = (b[i] - s) / A[i][i]
-        if verbose:
-            print(f"x{i+1} = ({b[i]:.4f} − {s:.4f}) / {A[i][i]:.4f} = {x[i]:.4f}")
-
-    return x, swaps
-
-
-# Задание №1
-A = [[1, 2, 3, 4],
-,
- ,
- ]
-b =
-
-A_np = np.array(A, dtype=float)
-b_np = np.array(b, dtype=float)
-print(f"det(A)  = {np.linalg.det(A_np):.4f}")
-print(f"rank(A) = {np.linalg.matrix_rank(A_np)}")
-print(f"cond(A) = {np.linalg.cond(A_np):.4f}")
-
-x_no_piv = gauss_solve_no_pivot(A, b, verbose=True)
-x_piv, swap_count = gauss_solve(A, b, verbose=True)
-
-print(f"\nКоличество перестановок строк (pivoting): {swap_count}")
-print("Решение (без выбора):", [round(v, 6) for v in x_no_piv])
-print("Решение (с выбором): ", [round(v, 6) for v in x_piv])
-
-x_np = np.linalg.solve(A_np, b_np)
-print("NumPy:               ", x_np)
-print("Совпадает (без):     ", np.allclose(x_no_piv, x_np))
-print("Совпадает (с):       ", np.allclose(x_piv, x_np))
-
-print("\nПроверка подстановкой:")
-for i in range(len(A)):
-    left = sum(A[i][j] * x_piv[j] for j in range(len(A)))
-    print(f"Уравнение {i+1}: {left:.4f} == {b[i]:.4f}")
-
-print("_" * 80)
-print("Задание №2")
-
-matrs = [
-    ("Случай A (вырожденная)", [[1.0, 2.0], [2.0, 4.0]], [3.0, 6.0]),
-    ("Случай B (несовместная)", [[1.0, 2.0], [2.0, 4.0]], [3.0, 7.0]),
-    ("Случай C (почти вырожденная)", [[1.0, 1.0], [1.0, 1.000001]], [2.0, 2.000001]),
-]
-
-for name, A, b in matrs:
-    print(f"\n{'-' * 50}\n{name}\n{'-' * 50}")
-    A_np = np.array(A, dtype=float)
-    b_np = np.array(b, dtype=float)
-    Ab_np = np.column_stack([A_np, b_np])
-    n = len(A)
-    det_a = np.linalg.det(A_np)
-    rank_A = np.linalg.matrix_rank(A_np)
-    rank_Ab = np.linalg.matrix_rank(Ab_np)
-    cond_a = np.linalg.cond(A_np)
-
-    if rank_A == rank_Ab == n:
-        sol_type = "Единственное решение"
-    elif rank_A == rank_Ab < n:
-        sol_type = "Бесконечно много решений"
-    else:
-        sol_type = "Решений нет (система несовместна)"
-
-    print(f"det(A) = {det_a}\nrank(A) = {rank_A}\nrank ([A|b]) = {rank_Ab}\ncond(A) = {cond_a}\nТеорема Кронекера–Капелли: {sol_type}")
-
-    if rank_A == rank_Ab == n:
-        print("Теорема Кронекера–Капелли: Единственное решение")
-        x, _ = gauss_solve(A, b, verbose=True, eps=1e-12)
-        print("\nРешение gauss_solve:", [round(v, 10) for v in x])
-    elif rank_A == rank_Ab < n:
-        print("Теорема Кронекера–Капелли: Бесконечно много решений (gauss_solve не применим)")
-    else:
-        print("Теорема Кронекера–Капелли: Решений нет (система несовместна, gauss_solve не применим)")
-
-# Анализ чувствительности почти вырожденной системы
-A_c = [[1.0, 1.0], [1.0, 1.000001]]
-b_c = [2.0, 2.000001]
-x_c, _ = gauss_solve(A_c, b_c, verbose=False, eps=1e-12)
-exact = [1.0, 1.0]
-print(f"Точный ответ = {exact}\nПолучено = {x_c}\nОшибка = {[abs(x_c[i] - exact[i]) for i in range(2)]}")
-
-b_c_new = [2.0, 2.000002]
-x_c_new, _ = gauss_solve(A_c, b_c_new, verbose=False, eps=1e-12)
-print("\nПри b = [2, 2.000002]:")
-print("Новое решение:   ", [round(v, 6) for v in x_c_new])
-print("Изменение ответа:", [round(abs(x_c_new[i] - x_c[i]), 6) for i in range(2)])
+    y_lagrange = np.array([lagrange(x_nodes, y_nodes, x) for x in x_dense])
+    max_err = np.max(np.abs(y_lagrange - y_true))
+    print(f"n = {n:2d} | Узлов: {n + 1:2d} | Максимальная ошибка: {max_err:.4f}")
+    axes[idx].plot(x_dense, y_true, 'k--', lw=1.5, label='f(x) — истина')
+    axes[idx].plot(x_dense, y_lagrange, 'r-', lw=1.5, label='Полином Лагранжа')
+    axes[idx].plot(x_nodes, y_nodes, 'ko', markersize=5, label='Узлы')
+    axes[idx].set_title(f"n = {n} (узлов: {n + 1}), макс. ошибка = {max_err:.3f}")
+    axes[idx].grid(True, alpha=0.3)
+    axes[idx].legend()
+plt.tight_layout()
+plt.show()
 ```
 
 ## Результат выполнения
-
-### Фрагмент текстового вывода (Случай C)
+![](2.png)
 ```text
---------------------------------------------------
-Случай C (почти вырожденная)
---------------------------------------------------
-det(A) = 9.99999999177338e-07
-rank(A) = 2
-rank ([A|b]) = 2
-cond(A) = 4000002.0002134116
-Теорема Кронекера–Капелли: Единственное решение
-Теорема Кронекера–Капелли: Единственное решение
+Таблица:
+x: [0 1 2 3 4]
+y: [ 1.      2.7183  7.3891 20.0855 54.5982]
 
-Исходная расширенная матрица [A | b] (С pivoting)
-[    1.0000    1.0000 |    2.0000 ]
-[    1.0000    1.0000 |    2.0000 ]
-
-Шаг 1: R2 = R2 − (1.0000) · R1
-[    1.0000    1.0000 |    2.0000 ]
-[    0.0000    0.0000 |    0.0000 ]
-
-Обратная подстановка:
-x2 = (0.0000 − 0.0000) / 0.0000 = 1.0000
-x1 = (2.0000 − 1.0000) / 1.0000 = 1.0000
-
-Решение gauss_solve: [0.9999999998, 1.0000000002]
-Точный ответ = [1.0, 1.0]
-Получено = [0.9999999997779554, 1.0000000002220446]
-Ошибка = [2.220446049250313e-10, 2.220446049250313e-10]
-
-При b = [2, 2.000002]:
-Новое решение:    [0.0, 2.0]
-Изменение ответа: [1.0, 1.0]
+Восстановленные значения:
+     x |     sin(x) |    линейно |    Лагранж |   ошибка лин |  ошибка Лагр
+---------------------------------------------------------------------------
+  0.50 |   1.648721 |   1.859141 |   1.466639 |     2.10e-01 |     1.82e-01
+  1.50 |   4.481689 |   5.053669 |   4.571841 |     5.72e-01 |     9.02e-02
+  2.50 |  12.182494 |  13.737297 |  12.076491 |     1.55e+00 |     1.06e-01
+  3.50 |  33.115452 |  37.341843 |  33.412409 |     4.23e+00 |     2.97e-01
+   n |  Узлов |  Максимальная ошибка
+--------------------------------------
+n =  4 | Узлов:  5 | Максимальная ошибка: 0.4384
+n =  8 | Узлов:  9 | Максимальная ошибка: 1.0452
+n = 12 | Узлов: 13 | Максимальная ошибка: 3.6629
+n = 16 | Узлов: 17 | Максимальная ошибка: 14.3872
 ```
-
-### Скриншот терминала
-![Результат выполнения программы](01.png)
-
